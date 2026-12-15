@@ -1,1 +1,70 @@
+import os
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+from sklearn.preprocessing import StandardScaler
+from sklearn.cluster import KMeans
 
+# Re-generate cluster_waveforms.png cleanly and verify
+if os.path.exists("Mall_Customers.csv"):
+    df = pd.read_csv("Mall_Customers.csv")
+else:
+    np.random.seed(42)
+    n_samples = 200
+    customer_ids = np.arange(1, n_samples + 1)
+    genders = np.random.choice(["Male", "Female"], size=n_samples, p=[0.44, 0.56])
+    segments = [
+        (40, 26, 4, 20, 6, 45, 12),
+        (40, 25, 4, 80, 6, 25, 4),
+        (80, 55, 8, 50, 6, 42, 13),
+        (20, 86, 12, 82, 7, 32, 4),
+        (20, 88, 13, 18, 7, 41, 10),
+    ]
+    incomes, scores, ages = [], [], []
+    for count, inc_m, inc_s, sc_m, sc_s, age_m, age_s in segments:
+        incomes.extend(np.clip(np.random.normal(inc_m, inc_s, count), 15, 137).astype(int))
+        scores.extend(np.clip(np.random.normal(sc_m, sc_s, count), 1, 99).astype(int))
+        ages.extend(np.clip(np.random.normal(age_m, age_s, count), 18, 70).astype(int))
+    perm = np.random.permutation(n_samples)
+    df = pd.DataFrame({
+        "CustomerID": customer_ids,
+        "Gender": genders[perm],
+        "Age": np.array(ages)[perm],
+        "Annual Income (k$)": np.array(incomes)[perm],
+        "Spending Score (1-100)": np.array(scores)[perm],
+    })
+
+data = df.copy()
+data["Gender_Encoded"] = data["Gender"].map({"Male": 0, "Female": 1})
+feature_cols = ["Gender_Encoded", "Age", "Annual Income (k$)", "Spending Score (1-100)"]
+X_scaled = StandardScaler().fit_transform(data[feature_cols])
+
+model = KMeans(n_clusters=5, init="k-means++", n_init=10, random_state=42)
+labels = model.fit_predict(X_scaled)
+
+profile_df = pd.DataFrame(X_scaled, columns=feature_cols)
+profile_df["Cluster"] = labels
+cluster_means = profile_df.groupby("Cluster").mean()
+
+sns.set_theme(style="whitegrid")
+plt.figure(figsize=(10, 6))
+for cluster_id, row in cluster_means.iterrows():
+    plt.plot(
+        feature_cols,
+        row.values,
+        marker="o",
+        linewidth=2.5,
+        markersize=8,
+        label=f"Cluster {cluster_id}",
+    )
+plt.axhline(0, color="gray", linestyle="--", linewidth=1)
+plt.title("Cluster Feature Profiles (Standardized Waveforms)", fontsize=13, fontweight="bold")
+plt.xlabel("Features")
+plt.ylabel("Standardized Mean Value (Z-score)")
+plt.legend(title="Customer Segment")
+plt.tight_layout()
+plt.savefig("cluster_waveforms.png", dpi=300)
+plt.close()
+
+print("cluster_waveforms.png size:", os.path.getsize("cluster_waveforms.png"))
