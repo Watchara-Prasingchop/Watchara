@@ -1,1 +1,3 @@
-
+init_method,n_clusters,inertia,silhouette_score,n_iter
+k-means++,5,320.3175,0.3363,16
+random,5,322.7247,0.3239,6
