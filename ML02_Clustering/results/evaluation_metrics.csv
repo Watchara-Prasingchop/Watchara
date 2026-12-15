@@ -1,1 +1,5 @@
-
+Metric,Value
+Inertia (WCSS),320.3175
+Silhouette Score,0.3363
+Davies-Bouldin Index,1.053
+Calinski-Harabasz Index,73.0042
